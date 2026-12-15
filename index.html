@@ -73,6 +73,11 @@ button.go:disabled{opacity:.35;cursor:default}
 .log li:last-child{border-bottom:0}
 .log .t{color:var(--muted);font-size:.78rem;white-space:nowrap}
 .sub{color:var(--muted);font-size:.8rem}
+.info{background:var(--card2);border-radius:8px;padding:10px 12px;font-size:.88rem;line-height:1.5}
+.info b{font-family:var(--num);font-size:1.1rem;font-weight:600}
+.lt{display:flex;gap:8px;align-items:center;margin-top:4px}
+button.lk{font:inherit;font-size:.78rem;background:none;border:1px solid var(--line);color:var(--muted);border-radius:6px;padding:2px 10px;cursor:pointer}
+button.lk.red{border-color:var(--red);color:#ff8a80}
 .empty{color:var(--muted)}
 @media (max-width:420px){.hero{grid-template-columns:1fr}.gauge{margin:0 auto 18px}.stats{grid-template-columns:repeat(2,1fr)}}
 </style></head><body>
@@ -91,17 +96,17 @@ button.go:disabled{opacity:.35;cursor:default}
   </section>
 
   <section class="card" id="formcard">
-    <h2>บันทึกยอดของสาขา</h2>
+    <h2>บันทึกยอดรอบนี้</h2>
+    <div class="sub" style="margin:-4px 0 12px">กรอกเฉพาะยอดของรอบนี้ ระบบจะนำไปบวกสะสมให้เอง</div>
     <form id="f" novalidate>
       <label>สาขา<select id="branch" required></select></label>
       <label>ผู้บันทึก<input id="by" type="text" autocomplete="name" placeholder="ชื่อ-นามสกุล หรือชื่อเล่น" required></label>
-      <label>จำนวนที่ต้องติดตาม (ราย)
-        <input id="target" type="number" min="0" step="1" inputmode="numeric" required><small id="tnote"></small></label>
+      <div class="info" id="info">เลือกสาขาเพื่อดูยอดสะสม</div>
       <div class="two">
-        <label>โทรแล้ว (ราย)<input id="called" type="number" min="0" step="1" inputmode="numeric" required></label>
-        <label>ไม่สำเร็จ (ราย)<input id="failed" type="number" min="0" step="1" inputmode="numeric" required></label>
+        <label>โทรแล้ว รอบนี้ (ราย)<input id="called" type="number" min="0" step="1" inputmode="numeric" required></label>
+        <label>ไม่สำเร็จ รอบนี้ (ราย)<input id="failed" type="number" min="0" step="1" inputmode="numeric" required></label>
       </div>
-      <label>สำเร็จ ได้ยาง (เส้น)<input id="success" type="number" min="0" step="1" inputmode="numeric" required></label>
+      <label>สำเร็จ ได้ยาง รอบนี้ (เส้น)<input id="success" type="number" min="0" step="1" inputmode="numeric" required></label>
       <label>หมายเหตุ <small>ไม่บังคับ เช่น เหตุผลที่ไม่สำเร็จ</small><textarea id="note" rows="2"></textarea></label>
       <div class="warn" id="warn"></div>
       <button class="go" id="save" type="submit" disabled>บันทึกยอด</button>
@@ -116,7 +121,7 @@ button.go:disabled{opacity:.35;cursor:default}
   </section>
 
   <section class="card">
-    <h2>บันทึกล่าสุด</h2>
+    <h2>รายการที่บันทึกล่าสุด</h2>
     <ul class="log" id="log"><li class="empty">ยังไม่มีการบันทึก</li></ul>
   </section>
 </div>
@@ -133,11 +138,12 @@ function call(opts){
   },function(){throw new Error('ติดต่อ Apps Script ไม่ได้ (เครือข่ายหรือสิทธิ์ของ Deployment)')});
 }
 function apiGet(){return call({url:API_URL+'?action=data&t='+Date.now(),init:{method:'GET'}})}
+function apiVoid(id){return call({url:API_URL,init:{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'void',id:id})}})}
 function apiSave(rec){return call({url:API_URL,init:{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(rec)}})}
 var $=function(id){return document.getElementById(id)};
 var N=new Intl.NumberFormat('th-TH');
 var COL={r:'#E2231A',y:'#FFEB00',g:'#1A7F3E',idle:'#6b7580'};
-var rows=[], logs=[], busy=false, loaded=false;
+var rows=[], logs=[], busy=false, loaded=false, pendingId=null, voidId=null;
 
 function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
 function fmtTime(iso){
@@ -145,9 +151,9 @@ function fmtTime(iso){
   try{return new Intl.DateTimeFormat('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(iso))}catch(e){return ''}
 }
 function find(code){return rows.find(function(r){return r.code===code})}
-function vals(r){var d=r.saved;return {d:d,target:d?d.target:r.target,called:d?d.called:0,success:d?d.success:0,failed:d?d.failed:0}}
 function band(p){return p>=100?'g':(p>=90?'y':'r')}   // flat 3-color rule
 function pctOf(c,t){return t>0?c/t*100:0}
+function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 
 function drawGauge(p,key){
   var cv=$('gauge'),ctx=cv.getContext('2d'),w=cv.width,h=cv.height;
@@ -169,24 +175,32 @@ function fillSelect(){
   rows.forEach(function(r){var x=el('option',null,r.code+' '+r.name);x.value=r.code;s.appendChild(x)});
   s.value=cur;
 }
+function renderInfo(){
+  var r=find($('branch').value),box=$('info');box.textContent='';
+  if(!r){box.textContent='เลือกสาขาเพื่อดูยอดสะสม';return}
+  var left=Math.max(0,r.target-r.called);
+  box.appendChild(document.createTextNode('ต้องติดตามทั้งหมด '));box.appendChild(el('b',null,N.format(r.target)));
+  box.appendChild(document.createTextNode(' ราย · สะสมโทรแล้ว '));box.appendChild(el('b',null,N.format(r.called)));
+  box.appendChild(document.createTextNode(' · เหลืออีก '));box.appendChild(el('b',null,N.format(left)));box.appendChild(document.createTextNode(' ราย'));
+}
 function render(){
   var T=0,C=0,S=0,F=0,rep=0;
   var bl=$('blist');bl.textContent='';
   rows.forEach(function(r){
-    var v=vals(r);T+=v.target;C+=v.called;S+=v.success;F+=v.failed;if(v.d)rep++;
-    var p=pctOf(v.called,v.target),k=v.d?band(p):'idle';
+    T+=r.target;C+=r.called;S+=r.success;F+=r.failed;if(r.entries)rep++;
+    var p=pctOf(r.called,r.target),k=r.entries?band(p):'idle';
     var card=el('div','b'+($('branch').value===r.code?' sel':''));card.dataset.code=r.code;
     var h=el('div','bh');var l=el('div');l.appendChild(el('div','bn',r.name));l.appendChild(el('div','bc','สาขา '+r.code));h.appendChild(l);
-    var big=el('div','big',v.d?Math.floor(p)+'%':'–');if(v.d)big.style.color=COL[k];h.appendChild(big);card.appendChild(h);
-    var bar=el('div','bar');var i=el('i');i.style.width=Math.min(100,p)+'%';i.style.background=COL[k==='idle'?'idle':k];bar.appendChild(i);card.appendChild(bar);
+    var big=el('div','big',r.entries?Math.floor(p)+'%':'–');if(r.entries)big.style.color=COL[k];h.appendChild(big);card.appendChild(h);
+    var bar=el('div','bar');var i=el('i');i.style.width=Math.min(100,p)+'%';i.style.background=COL[k];bar.appendChild(i);card.appendChild(bar);
     var st=el('div','stats');
-    [['ต้องติดตาม',v.target],['โทรแล้ว',v.called],['สำเร็จ (เส้น)',v.success],['ไม่สำเร็จ',v.failed]].forEach(function(a){
+    [['ต้องติดตาม',r.target],['โทรแล้ว',r.called],['สำเร็จ (เส้น)',r.success],['ไม่สำเร็จ',r.failed]].forEach(function(a){
       var c=el('div','st');c.appendChild(el('div','k',a[0]));c.appendChild(el('div','v',N.format(a[1])));st.appendChild(c)});
     card.appendChild(st);
     var f=el('div','bf');
-    var label=!v.d?'ยังไม่รายงาน':(p>=100?'โทรครบ':'กำลังโทร');
-    f.appendChild(el('span','pill '+(v.d?k:'idle'),label));
-    f.appendChild(el('span','upd',v.d?'อัปเดต '+fmtTime(v.d.at):''));
+    var label=!r.entries?'ยังไม่รายงาน':(p>=100?'โทรครบ':'กำลังโทร');
+    f.appendChild(el('span','pill '+(r.entries?k:'idle'),label));
+    f.appendChild(el('span','upd',r.entries?'บันทึก '+r.entries+' ครั้ง · ล่าสุด '+fmtTime(r.lastAt):''));
     card.appendChild(f);bl.appendChild(card);
   });
   var pa=pctOf(C,T),ka=band(pa);
@@ -198,34 +212,35 @@ function render(){
   kp.appendChild(kpi('สำเร็จ ได้ยาง',N.format(S),'เส้น'));
   kp.appendChild(kpi('ไม่สำเร็จ',N.format(F),'ราย'));
   kp.appendChild(kpi('รายงานแล้ว',rep+'/'+rows.length,'สาขา'));
+  renderInfo();
   var ul=$('log');ul.textContent='';
   if(!logs.length)ul.appendChild(el('li','empty','ยังไม่มีการบันทึก'));
   logs.forEach(function(d){
     var li=el('li');li.appendChild(el('span','t',fmtTime(d.at)));
     var r=find(d.code),c=el('div');
-    c.appendChild(el('div',null,(r?r.code+' '+r.name:d.code)+' · โทรแล้ว '+N.format(d.called)+'/'+N.format(d.target)+' · สำเร็จ '+N.format(d.success)+' เส้น · ไม่สำเร็จ '+N.format(d.failed)+' ราย'));
+    c.appendChild(el('div',null,(r?r.code+' '+r.name:d.code)+' · โทร +'+N.format(d.called)+' ราย · สำเร็จ +'+N.format(d.success)+' เส้น · ไม่สำเร็จ +'+N.format(d.failed)+' ราย'));
     c.appendChild(el('div','sub','โดย '+(d.by||'-')+(d.note?' — '+d.note:'')));
-    li.appendChild(c);ul.appendChild(li);
+    var lt=el('div','lt');
+    if(voidId===d.id){
+      lt.appendChild(el('span','sub','ยกเลิกรายการนี้?'));
+      var y=el('button','lk red','ยืนยันยกเลิก');y.type='button';y.dataset.act='voidyes';y.dataset.id=d.id;lt.appendChild(y);
+      var n=el('button','lk','ไม่ยกเลิก');n.type='button';n.dataset.act='voidno';lt.appendChild(n);
+    }else{
+      var v=el('button','lk','ยกเลิกรายการ');v.type='button';v.dataset.act='void';v.dataset.id=d.id;lt.appendChild(v);
+    }
+    c.appendChild(lt);li.appendChild(c);ul.appendChild(li);
   });
 }
-function fillForm(code){
-  var r=find(code),f=['target','called','success','failed','note'];
-  if(!r){f.forEach(function(k){$(k).value=''});$('tnote').textContent='';check();return}
-  var d=r.saved;
-  $('target').value=d?d.target:r.target;
-  $('called').value=d?d.called:'';
-  $('success').value=d?d.success:'';
-  $('failed').value=d?d.failed:'';
-  $('note').value=d&&d.note?d.note:'';
-  $('tnote').textContent='ตามไฟล์ลูกค้ายางปี 2022: '+N.format(r.target)+' ราย';
-  check();
-}
+function clearNums(){['called','success','failed','note'].forEach(function(k){$(k).value=''});pendingId=null}
 function num(id){var v=$(id).value;return v===''?NaN:Number(v)}
 function check(){
-  var t=num('target'),c=num('called'),f=num('failed'),s=num('success');
-  var ok=$('branch').value&&$('by').value.trim()&&[t,c,f,s].every(function(x){return Number.isInteger(x)&&x>=0});
-  var w='';
-  if(ok){if(c>t)w='โทรแล้วมากกว่าจำนวนที่ต้องติดตาม กรุณาตรวจตัวเลข';else if(f>c)w='ไม่สำเร็จมากกว่าโทรแล้ว กรุณาตรวจตัวเลข'}
+  var c=num('called'),f=num('failed'),s=num('success');
+  var ok=$('branch').value&&$('by').value.trim()&&[c,f,s].every(function(x){return Number.isInteger(x)&&x>=0})&&c>=1;
+  var w='',r=find($('branch').value);
+  if(ok&&r){
+    if(f>c)w='ไม่สำเร็จมากกว่าโทรแล้วในรอบนี้ กรุณาตรวจตัวเลข';
+    else if(r.called+c>r.target)w='โทรสะสมจะเกินจำนวนที่ต้องติดตาม (เหลืออีก '+N.format(Math.max(0,r.target-r.called))+' ราย)';
+  }
   $('warn').textContent=w;
   $('save').disabled=!(ok&&!w&&!busy&&loaded);
 }
@@ -244,24 +259,37 @@ function poll(){
 }
 function save(e){
   e.preventDefault();check();if($('save').disabled)return;
-  var rec={code:$('branch').value,target:num('target'),called:num('called'),success:num('success'),failed:num('failed'),
+  if(!pendingId)pendingId=newId();   // ส่งซ้ำด้วย id เดิม เซิร์ฟเวอร์จะไม่บันทึกซ้ำ
+  var rec={id:pendingId,code:$('branch').value,called:num('called'),success:num('success'),failed:num('failed'),
     note:$('note').value.trim(),by:$('by').value.trim()};
   busy=true;$('save').disabled=true;msg('กำลังบันทึก…');
   apiSave(rec).then(function(res){
     busy=false;try{localStorage.setItem('crm22_by',rec.by)}catch(x){}
-    apply(res);msg('บันทึกยอดสาขา '+rec.code+' เรียบร้อย','ok');
+    clearNums();apply(res);msg('บันทึกรอบนี้ของสาขา '+rec.code+' เรียบร้อย (โทร +'+N.format(rec.called)+')','ok');
   }).catch(function(err){
     busy=false;msg((err&&err.message)?err.message:'บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง','err');check();
   });
 }
+function doVoid(id){
+  busy=true;msg('กำลังยกเลิกรายการ…');
+  apiVoid(id).then(function(res){busy=false;voidId=null;apply(res);msg('ยกเลิกรายการแล้ว','ok')})
+   .catch(function(err){busy=false;voidId=null;msg(err.message||'ยกเลิกไม่สำเร็จ','err');render()});
+}
 try{var b=localStorage.getItem('crm22_by');if(b)$('by').value=b}catch(e){}
 $('f').addEventListener('submit',save);
-$('f').addEventListener('input',check);
-$('branch').addEventListener('change',function(){fillForm(this.value);msg('');render()});
+$('f').addEventListener('input',function(){pendingId=null;check()});
+$('branch').addEventListener('change',function(){clearNums();msg('');render();check()});
 $('blist').addEventListener('click',function(e){
   var c=e.target.closest('.b');if(!c)return;
-  $('branch').value=c.dataset.code;fillForm(c.dataset.code);msg('');render();
+  $('branch').value=c.dataset.code;clearNums();msg('');render();check();
   $('formcard').scrollIntoView({behavior:'smooth',block:'start'});
+});
+$('log').addEventListener('click',function(e){
+  var bt=e.target.closest('button');if(!bt)return;
+  var a=bt.dataset.act;
+  if(a==='void'){voidId=bt.dataset.id;render()}
+  else if(a==='voidno'){voidId=null;render()}
+  else if(a==='voidyes'){doVoid(bt.dataset.id)}
 });
 poll();setInterval(poll,8000);
 document.addEventListener('visibilitychange',poll);
