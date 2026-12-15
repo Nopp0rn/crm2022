@@ -16,6 +16,7 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--black);color:var(--ink);font:15px/1.5 var(--font);padding-bottom:40px}
 .top{background:#0d0f12;border-bottom:3px solid var(--yellow);padding:12px 16px}
@@ -60,7 +61,7 @@ button.go:disabled{opacity:.35;cursor:default}
 .big{font:700 1.9rem/1 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
 .bar{height:8px;background:#0f1215;border-radius:4px;overflow:hidden}
 .bar>i{display:block;height:100%;border-radius:4px}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 6px}
 .st .k{font-size:.68rem;color:var(--muted)}
 .st .v{font:600 1.1rem/1.2 var(--num);font-variant-numeric:tabular-nums}
 .bf{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -73,6 +74,16 @@ button.go:disabled{opacity:.35;cursor:default}
 .log li:last-child{border-bottom:0}
 .log .t{color:var(--muted);font-size:.78rem;white-space:nowrap}
 .sub{color:var(--muted);font-size:.8rem}
+.filters{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:.82rem;background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:4px 12px;cursor:pointer}
+.chip.on{background:var(--yellow);border-color:var(--yellow);color:var(--black);font-weight:700}
+.dates{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dates input{font-size:.95rem;padding:8px 10px}
+.kpi.hl{border:1px solid var(--yellow)}.kpi.hl .v{color:var(--yellow)}
+.perlab{font-size:.78rem;color:var(--muted);margin:10px 0 6px}
+.chart{margin-top:12px}.chart canvas{width:100%;height:150px;display:block}
+.pl{font-size:.78rem;color:var(--muted);margin-top:-2px}
 .info{background:var(--card2);border-radius:8px;padding:10px 12px;font-size:.88rem;line-height:1.5}
 .info b{font-family:var(--num);font-size:1.1rem;font-weight:600}
 .lt{display:flex;gap:8px;align-items:center;margin-top:4px}
@@ -88,11 +99,27 @@ button.lk.red{border-color:var(--red);color:#ff8a80}
 
 <div class="wrap">
   <section class="card">
-    <h2>ภาพรวมทุกสาขา</h2>
+    <h2>แดชบอร์ด</h2>
+    <div class="filters">
+      <select id="fbranch" aria-label="เลือกสาขา"></select>
+      <div class="chips" id="chips">
+        <button type="button" class="chip" data-p="today">วันนี้</button>
+        <button type="button" class="chip" data-p="7d">7 วัน</button>
+        <button type="button" class="chip" data-p="month">เดือนนี้</button>
+        <button type="button" class="chip on" data-p="all">ทั้งหมด</button>
+        <button type="button" class="chip" data-p="custom">เลือกช่วงวันที่</button>
+      </div>
+      <div class="dates" id="dates" hidden>
+        <input type="date" id="d1" aria-label="ตั้งแต่วันที่"><input type="date" id="d2" aria-label="ถึงวันที่">
+      </div>
+    </div>
     <div class="hero">
-      <div class="gauge"><canvas id="gauge" width="400" height="230"></canvas><div class="gv" id="gv">0%</div><div class="gl">โทรแล้ว / ที่ต้องติดตาม</div></div>
+      <div class="gauge"><canvas id="gauge" width="400" height="230"></canvas><div class="gv" id="gv">0%</div><div class="gl">โทรแล้ว / ที่ต้องติดตาม (สะสม)</div></div>
       <div class="kpis" id="kpis"></div>
     </div>
+    <div class="perlab" id="perlab"></div>
+    <div class="kpis" id="pk"></div>
+    <div class="chart"><div class="perlab" id="chlab">โทรต่อวัน</div><canvas id="bars" width="760" height="300"></canvas></div>
   </section>
 
   <section class="card" id="formcard">
@@ -116,7 +143,7 @@ button.lk.red{border-color:var(--red);color:#ff8a80}
 
   <section class="card">
     <h2>ความคืบหน้าแต่ละสาขา</h2>
-    <div class="sub" style="margin-bottom:10px">แตะที่สาขาเพื่อเลือกในฟอร์ม · แดง &lt;90% · เหลือง 90–99% · เขียว ≥100%</div>
+    <div class="sub" style="margin-bottom:10px">แตะที่สาขาเพื่อเลือกในฟอร์มและดูแดชบอร์ดของสาขานั้น · แดง &lt;90% · เหลือง 90–99% · เขียว ≥100%</div>
     <div class="blist" id="blist"></div>
   </section>
 
@@ -174,44 +201,111 @@ function fillSelect(){
   var o=el('option',null,'เลือกสาขา');o.value='';s.appendChild(o);
   rows.forEach(function(r){var x=el('option',null,r.code+' '+r.name);x.value=r.code;s.appendChild(x)});
   s.value=cur;
+  var fb=$('fbranch'),fc=fb.value;fb.textContent='';
+  var o2=el('option',null,'ทุกสาขา');o2.value='';fb.appendChild(o2);
+  rows.forEach(function(r){var x=el('option',null,r.code+' '+r.name);x.value=r.code;fb.appendChild(x)});
+  fb.value=fc;
+}
+var BKK='Asia/Bangkok', filt={branch:'',period:'all',d1:'',d2:''}, ents=[], dkc={};
+var DF=new Intl.DateTimeFormat('en-CA',{timeZone:BKK,year:'numeric',month:'2-digit',day:'2-digit'});
+function dayKey(at){return dkc[at]||(dkc[at]=DF.format(new Date(at)))}
+function addDays(k,n){var d=new Date(k+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
+function inPeriod(k,today){
+  switch(filt.period){
+    case 'today':return k===today;
+    case '7d':return k>=addDays(today,-6)&&k<=today;
+    case 'month':return k.slice(0,7)===today.slice(0,7);
+    case 'custom':return (!filt.d1||k>=filt.d1)&&(!filt.d2||k<=filt.d2);
+    default:return true;
+  }
+}
+var PERNAME={today:'วันนี้','7d':'7 วันล่าสุด',month:'เดือนนี้',all:'ทั้งหมด',custom:'ช่วงที่เลือก'};
+function chartDays(today){
+  var p=filt.period,a,b=today;
+  if(p==='today'||p==='7d'){a=addDays(today,-6)}
+  else if(p==='month'){a=today.slice(0,8)+'01'}
+  else if(p==='custom'&&filt.d1){a=filt.d1;b=filt.d2||today;if(b<a)b=a;if(addDays(a,61)<b)b=addDays(a,61)}
+  else{a=addDays(today,-29)}
+  var out=[];for(var k=a;k<=b;k=addDays(k,1))out.push(k);return out;
+}
+function drawBars(days,vals){
+  var cv=$('bars'),ctx=cv.getContext('2d'),w=cv.width,h=cv.height;
+  ctx.clearRect(0,0,w,h);
+  var pad=26,bot=34,max=Math.max.apply(null,vals.concat([1]));
+  var cw=(w-pad*2)/days.length,bw=Math.max(2,cw*0.66);
+  ctx.fillStyle='#9aa4ae';ctx.font='22px sans-serif';ctx.textAlign='left';
+  ctx.strokeStyle='#313840';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(pad,h-bot);ctx.lineTo(w-pad,h-bot);ctx.stroke();
+  ctx.fillText(N.format(max),pad,20);
+  var step=Math.ceil(days.length/9);
+  days.forEach(function(k,i){
+    var x=pad+i*cw+(cw-bw)/2,bh=(h-bot-32)*vals[i]/max;
+    ctx.fillStyle='#FFEB00';if(vals[i]>0)ctx.fillRect(x,h-bot-bh,bw,bh);
+    if(i%step===0||i===days.length-1){ctx.fillStyle='#9aa4ae';ctx.textAlign='center';ctx.fillText(k.slice(8)+'/'+k.slice(5,7),x+bw/2,h-8)}
+  });
 }
 function renderInfo(){
   var r=find($('branch').value),box=$('info');box.textContent='';
-  if(!r){box.textContent='เลือกสาขาเพื่อดูยอดสะสม';return}
+  if(!r){box.textContent='เลือกสาขาเพื่อดูยอดที่ต้องโทร';return}
   var left=Math.max(0,r.target-r.called);
-  box.appendChild(document.createTextNode('ต้องติดตามทั้งหมด '));box.appendChild(el('b',null,N.format(r.target)));
-  box.appendChild(document.createTextNode(' ราย · สะสมโทรแล้ว '));box.appendChild(el('b',null,N.format(r.called)));
-  box.appendChild(document.createTextNode(' · เหลืออีก '));box.appendChild(el('b',null,N.format(left)));box.appendChild(document.createTextNode(' ราย'));
+  var add=Number($('called').value);if(!Number.isInteger(add)||add<0)add=0;
+  box.appendChild(document.createTextNode('ต้องโทรทั้งหมด '));box.appendChild(el('b',null,N.format(r.target)));
+  box.appendChild(document.createTextNode(' · โทรแล้ว '));box.appendChild(el('b',null,N.format(r.called)));
+  box.appendChild(document.createTextNode(' · '));
+  var rb=el('b',null,'เหลือโทรอีก '+N.format(left)+' ราย');rb.style.color='var(--yellow)';box.appendChild(rb);
+  if(add>0){box.appendChild(document.createElement('br'));
+    box.appendChild(document.createTextNode('หลังบันทึกรอบนี้จะเหลือ '));box.appendChild(el('b',null,N.format(Math.max(0,left-add))));box.appendChild(document.createTextNode(' ราย'))}
 }
 function render(){
-  var T=0,C=0,S=0,F=0,rep=0;
+  var today=DF.format(new Date());
+  var scope=filt.branch?rows.filter(function(r){return r.code===filt.branch}):rows;
+  var per={};   // ผลรวมในช่วงเวลาที่เลือก แยกตามสาขา
+  var P={called:0,success:0,failed:0};
+  ents.forEach(function(e){
+    if(!inPeriod(dayKey(e[1]),today))return;
+    var x=per[e[0]]||(per[e[0]]={called:0,success:0,failed:0});
+    x.called+=e[2];x.success+=e[3];x.failed+=e[4];
+    if(!filt.branch||filt.branch===e[0]){P.called+=e[2];P.success+=e[3];P.failed+=e[4]}
+  });
   var bl=$('blist');bl.textContent='';
   rows.forEach(function(r){
-    T+=r.target;C+=r.called;S+=r.success;F+=r.failed;if(r.entries)rep++;
+    var left=Math.max(0,r.target-r.called);
     var p=pctOf(r.called,r.target),k=r.entries?band(p):'idle';
     var card=el('div','b'+($('branch').value===r.code?' sel':''));card.dataset.code=r.code;
     var h=el('div','bh');var l=el('div');l.appendChild(el('div','bn',r.name));l.appendChild(el('div','bc','สาขา '+r.code));h.appendChild(l);
     var big=el('div','big',r.entries?Math.floor(p)+'%':'–');if(r.entries)big.style.color=COL[k];h.appendChild(big);card.appendChild(h);
     var bar=el('div','bar');var i=el('i');i.style.width=Math.min(100,p)+'%';i.style.background=COL[k];bar.appendChild(i);card.appendChild(bar);
     var st=el('div','stats');
-    [['ต้องติดตาม',r.target],['โทรแล้ว',r.called],['สำเร็จ (เส้น)',r.success],['ไม่สำเร็จ',r.failed]].forEach(function(a){
-      var c=el('div','st');c.appendChild(el('div','k',a[0]));c.appendChild(el('div','v',N.format(a[1])));st.appendChild(c)});
+    [['ต้องโทรทั้งหมด',r.target],['โทรแล้ว',r.called],['เหลือโทร',left],['สำเร็จ (เส้น)',r.success],['ไม่สำเร็จ (ราย)',r.failed]].forEach(function(a,ix){
+      var c=el('div','st');c.appendChild(el('div','k',a[0]));var v=el('div','v',N.format(a[1]));if(ix===2)v.style.color='var(--yellow)';c.appendChild(v);st.appendChild(c)});
     card.appendChild(st);
+    if(filt.period!=='all'){var q=per[r.code]||{called:0,success:0,failed:0};
+      card.appendChild(el('div','pl',PERNAME[filt.period]+': โทร '+N.format(q.called)+' · สำเร็จ '+N.format(q.success)+' เส้น · ไม่สำเร็จ '+N.format(q.failed)+' ราย'))}
     var f=el('div','bf');
     var label=!r.entries?'ยังไม่รายงาน':(p>=100?'โทรครบ':'กำลังโทร');
     f.appendChild(el('span','pill '+(r.entries?k:'idle'),label));
     f.appendChild(el('span','upd',r.entries?'บันทึก '+r.entries+' ครั้ง · ล่าสุด '+fmtTime(r.lastAt):''));
     card.appendChild(f);bl.appendChild(card);
   });
+  var T=0,C=0,L=0;scope.forEach(function(r){T+=r.target;C+=r.called;L+=Math.max(0,r.target-r.called)});
   var pa=pctOf(C,T),ka=band(pa);
   drawGauge(pa,ka);
   var gv=$('gv');gv.textContent=(Math.round(pa*10)/10)+'%';gv.style.color=COL[ka];
   var kp=$('kpis');kp.textContent='';
-  kp.appendChild(kpi('ต้องติดตาม',N.format(T),'ราย'));
-  kp.appendChild(kpi('โทรแล้ว',N.format(C),'ราย'));
-  kp.appendChild(kpi('สำเร็จ ได้ยาง',N.format(S),'เส้น'));
-  kp.appendChild(kpi('ไม่สำเร็จ',N.format(F),'ราย'));
-  kp.appendChild(kpi('รายงานแล้ว',rep+'/'+rows.length,'สาขา'));
+  kp.appendChild(kpi('ต้องโทรทั้งหมด',N.format(T),'ราย'));
+  kp.appendChild(kpi('โทรแล้ว (สะสม)',N.format(C),'ราย'));
+  var hl=kpi('เหลือต้องโทร',N.format(L),'ราย');hl.classList.add('hl');kp.appendChild(hl);
+  var sc=filt.branch?(find(filt.branch)?find(filt.branch).name:filt.branch):'ทุกสาขา ('+rows.length+' สาขา)';
+  var pl=PERNAME[filt.period];
+  if(filt.period==='custom')pl+=' '+(filt.d1||'…')+' ถึง '+(filt.d2||'…');
+  $('perlab').textContent='ผลงาน'+pl+' · '+sc;
+  var pk=$('pk');pk.textContent='';
+  pk.appendChild(kpi('โทร',N.format(P.called),'ราย'));
+  pk.appendChild(kpi('สำเร็จ ได้ยาง',N.format(P.success),'เส้น'));
+  pk.appendChild(kpi('ไม่สำเร็จ',N.format(P.failed),'ราย'));
+  var days=chartDays(today),dm={};
+  ents.forEach(function(e){if(filt.branch&&filt.branch!==e[0])return;var k=dayKey(e[1]);dm[k]=(dm[k]||0)+e[2]});
+  drawBars(days,days.map(function(k){return dm[k]||0}));
+  $('chlab').textContent='โทรต่อวัน · '+sc+' · '+days.length+' วัน';
   renderInfo();
   var ul=$('log');ul.textContent='';
   if(!logs.length)ul.appendChild(el('li','empty','ยังไม่มีการบันทึก'));
@@ -241,13 +335,13 @@ function check(){
     if(f>c)w='ไม่สำเร็จมากกว่าโทรแล้วในรอบนี้ กรุณาตรวจตัวเลข';
     else if(r.called+c>r.target)w='โทรสะสมจะเกินจำนวนที่ต้องติดตาม (เหลืออีก '+N.format(Math.max(0,r.target-r.called))+' ราย)';
   }
-  $('warn').textContent=w;
+  $('warn').textContent=w;renderInfo();
   $('save').disabled=!(ok&&!w&&!busy&&loaded);
 }
 function msg(t,cls){var m=$('msg');m.textContent=t;m.className='msg '+(cls||'')}
 function setLive(on,txt){$('live').classList.toggle('on',on);$('livetxt').textContent=txt}
 function apply(res){
-  rows=res.rows;logs=res.log;
+  rows=res.rows;logs=res.log;ents=res.ents||[];
   var first=!loaded;loaded=true;
   if(first)fillSelect();
   setLive(true,'อัปเดตสด');
@@ -281,7 +375,7 @@ $('f').addEventListener('input',function(){pendingId=null;check()});
 $('branch').addEventListener('change',function(){clearNums();msg('');render();check()});
 $('blist').addEventListener('click',function(e){
   var c=e.target.closest('.b');if(!c)return;
-  $('branch').value=c.dataset.code;clearNums();msg('');render();check();
+  $('branch').value=c.dataset.code;filt.branch=c.dataset.code;$('fbranch').value=c.dataset.code;clearNums();msg('');render();check();
   $('formcard').scrollIntoView({behavior:'smooth',block:'start'});
 });
 $('log').addEventListener('click',function(e){
@@ -291,7 +385,16 @@ $('log').addEventListener('click',function(e){
   else if(a==='voidno'){voidId=null;render()}
   else if(a==='voidyes'){doVoid(bt.dataset.id)}
 });
-poll();setInterval(poll,8000);
+$('fbranch').addEventListener('change',function(){filt.branch=this.value;render()});
+$('chips').addEventListener('click',function(e){
+  var b=e.target.closest('.chip');if(!b)return;
+  filt.period=b.dataset.p;
+  Array.prototype.forEach.call($('chips').children,function(c){c.classList.toggle('on',c===b)});
+  $('dates').hidden=filt.period!=='custom';render();
+});
+$('d1').addEventListener('change',function(){filt.d1=this.value;render()});
+$('d2').addEventListener('change',function(){filt.d2=this.value;render()});
+poll();setInterval(poll,10000);
 document.addEventListener('visibilitychange',poll);
 </script>
 </body></html>
