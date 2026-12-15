@@ -124,8 +124,13 @@ button.go:disabled{opacity:.35;cursor:default}
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxD7cp6P6pJnECzT_LOIyv0yDirXxJF6hC6tmAe7nnJI4Ll9MnPpDnkU79CVm-c22_cYw/exec';
 function call(opts){
-  return fetch(opts.url,opts.init).then(function(r){return r.json()}).then(function(j){
-    if(!j.ok)throw new Error(j.error||'เกิดข้อผิดพลาด');return j.data});
+  return fetch(opts.url,opts.init).then(function(r){
+    return r.text().then(function(t){
+      var j;try{j=JSON.parse(t)}catch(e){throw new Error('ตอบกลับไม่ใช่ข้อมูล JSON (ยังไม่ได้ Deploy Code.gs เวอร์ชันใหม่?)')}
+      if(!j.ok)throw new Error('เซิร์ฟเวอร์แจ้ง: '+(j.error||'ไม่ทราบสาเหตุ'));
+      return j.data;
+    });
+  },function(){throw new Error('ติดต่อ Apps Script ไม่ได้ (เครือข่ายหรือสิทธิ์ของ Deployment)')});
 }
 function apiGet(){return call({url:API_URL+'?action=data&t='+Date.now(),init:{method:'GET'}})}
 function apiSave(rec){return call({url:API_URL,init:{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(rec)}})}
@@ -235,7 +240,7 @@ function apply(res){
 }
 function poll(){
   if(busy||document.hidden)return;
-  apiGet().then(apply).catch(function(){setLive(false,'เชื่อมต่อไม่ได้ กำลังลองใหม่…')});
+  apiGet().then(apply).catch(function(err){setLive(false,'เชื่อมต่อไม่ได้ กำลังลองใหม่…');if(!loaded)msg(err.message,'err')});
 }
 function save(e){
   e.preventDefault();check();if($('save').disabled)return;
@@ -246,7 +251,7 @@ function save(e){
     busy=false;try{localStorage.setItem('crm22_by',rec.by)}catch(x){}
     apply(res);msg('บันทึกยอดสาขา '+rec.code+' เรียบร้อย','ok');
   }).catch(function(err){
-    busy=false;msg((err&&err.message&&err.message!=='Failed to fetch')?err.message:'บันทึกไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่','err');check();
+    busy=false;msg((err&&err.message)?err.message:'บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง','err');check();
   });
 }
 try{var b=localStorage.getItem('crm22_by');if(b)$('by').value=b}catch(e){}
