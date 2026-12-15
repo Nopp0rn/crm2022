@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15181C">
+<title>CRM ยางปี 2022</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap">
+<style>
+/* Cockpit CI: black #15181C, yellow #FFEB00, red #E2231A, Barlow Condensed, dark theme.
+   % rule (flat 3 colors): red 0-89.99, yellow 90-99.99, green >=100. Single-column mobile layout on every screen. */
+:root{
+  --black:#15181C; --card:#1e2329; --card2:#262c33; --line:#313840;
+  --ink:#f2f4f5; --muted:#9aa4ae;
+  --yellow:#FFEB00; --red:#E2231A; --green:#1A7F3E; --idle:#6b7580;
+  --num:'Barlow Condensed','Noto Sans Thai',sans-serif;
+  --font:'Noto Sans Thai','Sarabun',system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--black);color:var(--ink);font:15px/1.5 var(--font)}
+button,.b,.chip,select,input{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.top{background:#0d0f12;border-bottom:3px solid var(--yellow);padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}
+.top-in{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.logo{flex:none;width:34px;height:34px;border-radius:6px;background:var(--yellow);color:var(--black);display:grid;place-items:center;font:700 20px/1 var(--num)}
+h1{margin:0;font:600 1.25rem/1.15 var(--num);letter-spacing:.02em;text-transform:uppercase}
+.tag{font-size:.75rem;color:var(--muted);letter-spacing:.02em}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted);text-align:right}
+.dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--idle)}
+.live.on .dot{background:#3ddc84;box-shadow:0 0 0 3px rgba(61,220,132,.2)}
+.wrap{max-width:1100px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:16px}
+.col{display:contents}
+.s-dash{order:1}.s-form{order:2}.s-br{order:3}.s-log{order:4}
+@media (min-width:980px){
+  .wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px 20px;align-items:start}
+  .col{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .col.r{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+h2{margin:0 0 10px;font:600 1.05rem/1.2 var(--num);letter-spacing:.04em;text-transform:uppercase;color:var(--yellow)}
+.hero{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:16px;align-items:center}
+.gauge{position:relative;width:100%;max-width:200px;aspect-ratio:2/1.15}
+.gauge canvas{width:100%;height:100%;display:block}
+.gauge .gv{position:absolute;left:0;right:0;bottom:2px;text-align:center;font:700 2.1rem/1 var(--num)}
+.gauge .gl{position:absolute;left:0;right:0;bottom:-18px;text-align:center;font-size:.72rem;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:var(--card2);border-radius:8px;padding:8px 10px;min-width:0}
+.kpi .k{font-size:.72rem;color:var(--muted)}
+.kpi .v{font:600 1.5rem/1.15 var(--num);font-variant-numeric:tabular-nums}
+.kpi .v small{font:400 .72rem var(--font);color:var(--muted)}
+form{display:flex;flex-direction:column;gap:12px}
+label{display:flex;flex-direction:column;gap:4px;font-weight:500;font-size:.88rem}
+label small{font-weight:400;color:var(--muted)}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--black);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%;min-width:0}
+input[type=number]{font-family:var(--num);font-size:1.25rem;font-variant-numeric:tabular-nums}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--yellow);outline-offset:1px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button.go{font:700 1.05rem var(--num);letter-spacing:.06em;text-transform:uppercase;background:var(--yellow);color:var(--black);border:0;border-radius:8px;padding:13px;cursor:pointer}
+button.go:disabled{opacity:.35;cursor:default}
+.msg{font-size:.88rem;min-height:1.3em}.msg.err{color:#ff8a80}.msg.ok{color:#3ddc84}
+.warn{color:var(--yellow);font-size:.85rem}
+.blist{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px}
+.b{background:var(--card2);border:1px solid transparent;border-radius:10px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:8px;min-width:0}
+.b:hover{border-color:var(--line)}
+.b.sel{border-color:var(--yellow)}
+.bh{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.bn{font-weight:600;line-height:1.25}.bc{font-size:.76rem;color:var(--muted)}
+.big{font:700 1.9rem/1 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:8px;background:#0f1215;border-radius:4px;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:4px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 6px}
+.st .k{font-size:.68rem;color:var(--muted)}
+.st .v{font:600 1.1rem/1.2 var(--num);font-variant-numeric:tabular-nums}
+.bf{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pill{font-size:.72rem;font-weight:700;padding:1px 10px;border-radius:99px;white-space:nowrap}
+.pill.idle{background:transparent;border:1px solid var(--idle);color:var(--muted)}
+.pill.r{background:var(--red);color:#fff}.pill.y{background:var(--yellow);color:var(--black)}.pill.g{background:var(--green);color:#fff}
+.upd{font-size:.74rem;color:var(--muted)}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:.86rem}
+.log li:last-child{border-bottom:0}
+.log .t{color:var(--muted);font-size:.78rem;white-space:nowrap}
+.sub{color:var(--muted);font-size:.8rem}
+.filters{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:.82rem;background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:99px;padding:6px 14px;min-height:38px;cursor:pointer}
+.chip.on{background:var(--yellow);border-color:var(--yellow);color:var(--black);font-weight:700}
+.dates{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dates input{font-size:16px;padding:8px 10px;min-height:44px}
+.kpi.hl{border:1px solid var(--yellow)}.kpi.hl .v{color:var(--yellow)}
+.perlab{font-size:.78rem;color:var(--muted);margin:10px 0 6px}
+.chart{margin-top:12px}.chart canvas{width:100%;height:150px;display:block}
+input[type=date]{min-height:44px}
+button.go{min-height:48px}
+.pl{font-size:.78rem;color:var(--muted);margin-top:-2px}
+.info{background:var(--card2);border-radius:8px;padding:10px 12px;font-size:.88rem;line-height:1.5}
+.info b{font-family:var(--num);font-size:1.1rem;font-weight:600}
+.lt{display:flex;gap:8px;align-items:center;margin-top:4px}
+button.lk{font:inherit;font-size:.78rem;background:none;border:1px solid var(--line);color:var(--muted);border-radius:6px;padding:6px 12px;min-height:34px;cursor:pointer}
+button.lk.red{border-color:var(--red);color:#ff8a80}
+.empty{color:var(--muted)}
+@media (max-width:420px){.hero{grid-template-columns:1fr}.gauge{margin:0 auto 18px}.stats{grid-template-columns:repeat(2,1fr)}}
+</style></head><body>
+<div class="top"><div class="top-in">
+  <div class="brand"><div class="logo">C</div><div><h1>CRM ยางปี 2022</h1><div class="tag">Cockpit · ติดตามลูกค้ายาง</div></div></div>
+  <span class="live" id="live"><span class="dot"></span><span id="livetxt">กำลังเชื่อมต่อ…</span></span>
+</div></div>
+
+<div class="wrap">
+<div class="col l">
+<section class="card s-dash">
+    <h2>แดชบอร์ด</h2>
+    <div class="filters">
+      <select id="fbranch" aria-label="เลือกสาขา"></select>
+      <div class="chips" id="chips">
+        <button type="button" class="chip" data-p="today">วันนี้</button>
+        <button type="button" class="chip" data-p="7d">7 วัน</button>
+        <button type="button" class="chip" data-p="month">เดือนนี้</button>
+        <button type="button" class="chip on" data-p="all">ทั้งหมด</button>
+        <button type="button" class="chip" data-p="custom">เลือกช่วงวันที่</button>
+      </div>
+      <div class="dates" id="dates" hidden>
+        <input type="date" id="d1" aria-label="ตั้งแต่วันที่"><input type="date" id="d2" aria-label="ถึงวันที่">
+      </div>
+    </div>
+    <div class="hero">
+      <div class="gauge"><canvas id="gauge" width="400" height="230"></canvas><div class="gv" id="gv">0%</div><div class="gl">โทรแล้ว / ที่ต้องติดตาม (สะสม)</div></div>
+      <div class="kpis" id="kpis"></div>
+    </div>
+    <div class="perlab" id="perlab"></div>
+    <div class="kpis" id="pk"></div>
+    <div class="chart"><div class="perlab" id="chlab">โทรต่อวัน</div><canvas id="bars" width="760" height="300"></canvas></div>
+  </section>
+<section class="card s-br">
+    <h2>ความคืบหน้าแต่ละสาขา</h2>
+    <div class="sub" style="margin-bottom:10px">แตะที่สาขาเพื่อเลือกในฟอร์มและดูแดชบอร์ดของสาขานั้น · แดง &lt;90% · เหลือง 90–99% · เขียว ≥100%</div>
+    <div class="blist" id="blist"></div>
+  </section>
+</div>
+<div class="col r">
+<section class="card s-form" id="formcard">
+    <h2>บันทึกยอดรอบนี้</h2>
+    <div class="sub" style="margin:-4px 0 12px">กรอกเฉพาะยอดของรอบนี้ ระบบจะนำไปบวกสะสมให้เอง</div>
+    <form id="f" novalidate>
+      <label>สาขา<select id="branch" required></select></label>
+      <label>ผู้บันทึก<input id="by" type="text" autocomplete="name" placeholder="ชื่อ-นามสกุล หรือชื่อเล่น" required></label>
+      <div class="info" id="info">เลือกสาขาเพื่อดูยอดสะสม</div>
+      <div class="two">
+        <label>โทรแล้ว รอบนี้ (ราย)<input id="called" type="number" min="0" step="1" inputmode="numeric" required></label>
+        <label>ไม่สำเร็จ รอบนี้ (ราย)<input id="failed" type="number" min="0" step="1" inputmode="numeric" required></label>
+      </div>
+      <label>สำเร็จ ได้ยาง รอบนี้ (เส้น)<input id="success" type="number" min="0" step="1" inputmode="numeric" required></label>
+      <label>หมายเหตุ <small>ไม่บังคับ เช่น เหตุผลที่ไม่สำเร็จ</small><textarea id="note" rows="2"></textarea></label>
+      <div class="warn" id="warn"></div>
+      <button class="go" id="save" type="submit" disabled>บันทึกยอด</button>
+      <div class="msg" id="msg" role="status"></div>
+    </form>
+  </section>
+<section class="card s-log">
+    <h2>รายการที่บันทึกล่าสุด</h2>
+    <ul class="log" id="log"><li class="empty">ยังไม่มีการบันทึก</li></ul>
+  </section>
+</div>
+</div>
+
+<script>
+var API_URL='https://script.google.com/macros/s/AKfycbxD7cp6P6pJnECzT_LOIyv0yDirXxJF6hC6tmAe7nnJI4Ll9MnPpDnkU79CVm-c22_cYw/exec';
+function call(opts){
+  return fetch(opts.url,opts.init).then(function(r){
+    return r.text().then(function(t){
+      var j;try{j=JSON.parse(t)}catch(e){throw new Error('ตอบกลับไม่ใช่ข้อมูล JSON (ยังไม่ได้ Deploy Code.gs เวอร์ชันใหม่?)')}
+      if(!j.ok)throw new Error('เซิร์ฟเวอร์แจ้ง: '+(j.error||'ไม่ทราบสาเหตุ'));
+      return j.data;
+    });
+  },function(){throw new Error('ติดต่อ Apps Script ไม่ได้ (เครือข่ายหรือสิทธิ์ของ Deployment)')});
+}
+function apiGet(){return call({url:API_URL+'?action=data&t='+Date.now(),init:{method:'GET'}})}
+function apiVoid(id){return call({url:API_URL,init:{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'void',id:id})}})}
+function apiSave(rec){return call({url:API_URL,init:{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(rec)}})}
+var $=function(id){return document.getElementById(id)};
+var N=new Intl.NumberFormat('th-TH');
+var COL={r:'#E2231A',y:'#FFEB00',g:'#1A7F3E',idle:'#6b7580'};
+var rows=[], logs=[], busy=false, loaded=false, pendingId=null, voidId=null;
+
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function fmtTime(iso){
+  if(!iso)return '';
+  try{return new Intl.DateTimeFormat('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(iso))}catch(e){return ''}
+}
+function find(code){return rows.find(function(r){return r.code===code})}
+function band(p){return p>=100?'g':(p>=90?'y':'r')}   // flat 3-color rule
+function pctOf(c,t){return t>0?c/t*100:0}
+function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+
+function drawGauge(p,key){
+  var cv=$('gauge'),dpr=window.devicePixelRatio||1;
+  var cw=cv.clientWidth||200,ch=cv.clientHeight||115;
+  cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);
+  var ctx=cv.getContext('2d'),w=cv.width,h=cv.height;
+  var lw=Math.max(10,w*0.065),cx=w/2,cy=h*0.9,r=Math.min(w/2-lw,cy-lw/2-2);
+  ctx.lineCap='round';ctx.lineWidth=lw;
+  ctx.strokeStyle='#0f1215';ctx.beginPath();ctx.arc(cx,cy,r,Math.PI,2*Math.PI);ctx.stroke();
+  var f=Math.max(0,Math.min(1,p/100));
+  if(f>0){ctx.strokeStyle=COL[key];ctx.beginPath();ctx.arc(cx,cy,r,Math.PI,Math.PI+Math.PI*f);ctx.stroke()}
+}
+function kpi(k,v,u){
+  var d=el('div','kpi');d.appendChild(el('div','k',k));
+  var x=el('div','v',v);if(u){x.appendChild(document.createTextNode(' '));x.appendChild(el('small',null,u))}
+  d.appendChild(x);return d;
+}
+function fillSelect(){
+  var s=$('branch'),cur=s.value;s.textContent='';
+  var o=el('option',null,'เลือกสาขา');o.value='';s.appendChild(o);
+  rows.forEach(function(r){var x=el('option',null,r.code+' '+r.name);x.value=r.code;s.appendChild(x)});
+  s.value=cur;
+  var fb=$('fbranch'),fc=fb.value;fb.textContent='';
+  var o2=el('option',null,'ทุกสาขา');o2.value='';fb.appendChild(o2);
+  rows.forEach(function(r){var x=el('option',null,r.code+' '+r.name);x.value=r.code;fb.appendChild(x)});
+  fb.value=fc;
+}
+var BKK='Asia/Bangkok', filt={branch:'',period:'all',d1:'',d2:''}, ents=[], dkc={};
+var DF=new Intl.DateTimeFormat('en-CA',{timeZone:BKK,year:'numeric',month:'2-digit',day:'2-digit'});
+function dayKey(at){return dkc[at]||(dkc[at]=DF.format(new Date(at)))}
+function addDays(k,n){var d=new Date(k+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
+function inPeriod(k,today){
+  switch(filt.period){
+    case 'today':return k===today;
+    case '7d':return k>=addDays(today,-6)&&k<=today;
+    case 'month':return k.slice(0,7)===today.slice(0,7);
+    case 'custom':return (!filt.d1||k>=filt.d1)&&(!filt.d2||k<=filt.d2);
+    default:return true;
+  }
+}
+var PERNAME={today:'วันนี้','7d':'7 วันล่าสุด',month:'เดือนนี้',all:'ทั้งหมด',custom:'ช่วงที่เลือก'};
+function chartDays(today){
+  var p=filt.period,a,b=today;
+  if(p==='today'||p==='7d'){a=addDays(today,-6)}
+  else if(p==='month'){a=today.slice(0,8)+'01'}
+  else if(p==='custom'&&filt.d1){a=filt.d1;b=filt.d2||today;if(b<a)b=a;if(addDays(a,61)<b)b=addDays(a,61)}
+  else{a=addDays(today,-29)}
+  var out=[];for(var k=a;k<=b;k=addDays(k,1))out.push(k);return out;
+}
+function drawBars(days,vals){
+  var cv=$('bars'),dpr=window.devicePixelRatio||1;
+  var cw=cv.clientWidth||320,ch=cv.clientHeight||150;
+  cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);
+  var ctx=cv.getContext('2d'),w=cv.width,h=cv.height;
+  var pad=10*dpr,bot=22*dpr,top=18*dpr,fs=11*dpr,max=Math.max.apply(null,vals.concat([1]));
+  var cwid=(w-pad*2)/days.length,bw=Math.max(2*dpr,cwid*0.66);
+  ctx.font=fs+'px sans-serif';ctx.fillStyle='#9aa4ae';ctx.textAlign='left';
+  ctx.strokeStyle='#313840';ctx.lineWidth=dpr;ctx.beginPath();ctx.moveTo(pad,h-bot);ctx.lineTo(w-pad,h-bot);ctx.stroke();
+  ctx.fillText(N.format(max),pad,fs);
+  var step=Math.ceil(days.length/Math.max(3,Math.floor(cw/60)));
+  days.forEach(function(k,i){
+    var x=pad+i*cwid+(cwid-bw)/2,bh=(h-bot-top)*vals[i]/max;
+    ctx.fillStyle='#FFEB00';if(vals[i]>0)ctx.fillRect(x,h-bot-bh,bw,bh);
+    if(i%step===0&&(days.length-1-i>=step/2||i===days.length-1)){ctx.fillStyle='#9aa4ae';ctx.textAlign='center';ctx.fillText(k.slice(8)+'/'+k.slice(5,7),x+bw/2,h-6*dpr)}
+  });
+}
+function renderInfo(){
+  var r=find($('branch').value),box=$('info');box.textContent='';
+  if(!r){box.textContent='เลือกสาขาเพื่อดูยอดที่ต้องโทร';return}
+  var left=Math.max(0,r.target-r.called);
+  var add=Number($('called').value);if(!Number.isInteger(add)||add<0)add=0;
+  box.appendChild(document.createTextNode('ต้องโทรทั้งหมด '));box.appendChild(el('b',null,N.format(r.target)));
+  box.appendChild(document.createTextNode(' · โทรแล้ว '));box.appendChild(el('b',null,N.format(r.called)));
+  box.appendChild(document.createTextNode(' · '));
+  var rb=el('b',null,'เหลือโทรอีก '+N.format(left)+' ราย');rb.style.color='var(--yellow)';box.appendChild(rb);
+  if(add>0){box.appendChild(document.createElement('br'));
+    box.appendChild(document.createTextNode('หลังบันทึกรอบนี้จะเหลือ '));box.appendChild(el('b',null,N.format(Math.max(0,left-add))));box.appendChild(document.createTextNode(' ราย'))}
+}
+function render(){
+  var today=DF.format(new Date());
+  var scope=filt.branch?rows.filter(function(r){return r.code===filt.branch}):rows;
+  var per={};   // ผลรวมในช่วงเวลาที่เลือก แยกตามสาขา
+  var P={called:0,success:0,failed:0};
+  ents.forEach(function(e){
+    if(!inPeriod(dayKey(e[1]),today))return;
+    var x=per[e[0]]||(per[e[0]]={called:0,success:0,failed:0});
+    x.called+=e[2];x.success+=e[3];x.failed+=e[4];
+    if(!filt.branch||filt.branch===e[0]){P.called+=e[2];P.success+=e[3];P.failed+=e[4]}
+  });
+  var bl=$('blist');bl.textContent='';
+  rows.forEach(function(r){
+    var left=Math.max(0,r.target-r.called);
+    var p=pctOf(r.called,r.target),k=r.entries?band(p):'idle';
+    var card=el('div','b'+($('branch').value===r.code?' sel':''));card.dataset.code=r.code;
+    var h=el('div','bh');var l=el('div');l.appendChild(el('div','bn',r.name));l.appendChild(el('div','bc','สาขา '+r.code));h.appendChild(l);
+    var big=el('div','big',r.entries?Math.floor(p)+'%':'–');if(r.entries)big.style.color=COL[k];h.appendChild(big);card.appendChild(h);
+    var bar=el('div','bar');var i=el('i');i.style.width=Math.min(100,p)+'%';i.style.background=COL[k];bar.appendChild(i);card.appendChild(bar);
+    var st=el('div','stats');
+    [['ต้องโทรทั้งหมด',r.target],['โทรแล้ว',r.called],['เหลือโทร',left],['สำเร็จ (เส้น)',r.success],['ไม่สำเร็จ (ราย)',r.failed]].forEach(function(a,ix){
+      var c=el('div','st');c.appendChild(el('div','k',a[0]));var v=el('div','v',N.format(a[1]));if(ix===2)v.style.color='var(--yellow)';c.appendChild(v);st.appendChild(c)});
+    card.appendChild(st);
+    if(filt.period!=='all'){var q=per[r.code]||{called:0,success:0,failed:0};
+      card.appendChild(el('div','pl',PERNAME[filt.period]+': โทร '+N.format(q.called)+' · สำเร็จ '+N.format(q.success)+' เส้น · ไม่สำเร็จ '+N.format(q.failed)+' ราย'))}
+    var f=el('div','bf');
+    var label=!r.entries?'ยังไม่รายงาน':(p>=100?'โทรครบ':'กำลังโทร');
+    f.appendChild(el('span','pill '+(r.entries?k:'idle'),label));
+    f.appendChild(el('span','upd',r.entries?'บันทึก '+r.entries+' ครั้ง · ล่าสุด '+fmtTime(r.lastAt):''));
+    card.appendChild(f);bl.appendChild(card);
+  });
+  var T=0,C=0,L=0;scope.forEach(function(r){T+=r.target;C+=r.called;L+=Math.max(0,r.target-r.called)});
+  var pa=pctOf(C,T),ka=band(pa);
+  drawGauge(pa,ka);
+  var gv=$('gv');gv.textContent=(Math.round(pa*10)/10)+'%';gv.style.color=COL[ka];
+  var kp=$('kpis');kp.textContent='';
+  kp.appendChild(kpi('ต้องโทรทั้งหมด',N.format(T),'ราย'));
+  kp.appendChild(kpi('โทรแล้ว (สะสม)',N.format(C),'ราย'));
+  var hl=kpi('เหลือต้องโทร',N.format(L),'ราย');hl.classList.add('hl');kp.appendChild(hl);
+  var sc=filt.branch?(find(filt.branch)?find(filt.branch).name:filt.branch):'ทุกสาขา ('+rows.length+' สาขา)';
+  var pl=PERNAME[filt.period];
+  if(filt.period==='custom')pl+=' '+(filt.d1||'…')+' ถึง '+(filt.d2||'…');
+  $('perlab').textContent='ผลงาน'+pl+' · '+sc;
+  var pk=$('pk');pk.textContent='';
+  pk.appendChild(kpi('โทร',N.format(P.called),'ราย'));
+  pk.appendChild(kpi('สำเร็จ ได้ยาง',N.format(P.success),'เส้น'));
+  pk.appendChild(kpi('ไม่สำเร็จ',N.format(P.failed),'ราย'));
+  var days=chartDays(today),dm={};
+  ents.forEach(function(e){if(filt.branch&&filt.branch!==e[0])return;var k=dayKey(e[1]);dm[k]=(dm[k]||0)+e[2]});
+  drawBars(days,days.map(function(k){return dm[k]||0}));
+  $('chlab').textContent='โทรต่อวัน · '+sc+' · '+days.length+' วัน';
+  renderInfo();
+  var ul=$('log');ul.textContent='';
+  if(!logs.length)ul.appendChild(el('li','empty','ยังไม่มีการบันทึก'));
+  logs.forEach(function(d){
+    var li=el('li');li.appendChild(el('span','t',fmtTime(d.at)));
+    var r=find(d.code),c=el('div');
+    c.appendChild(el('div',null,(r?r.code+' '+r.name:d.code)+' · โทร +'+N.format(d.called)+' ราย · สำเร็จ +'+N.format(d.success)+' เส้น · ไม่สำเร็จ +'+N.format(d.failed)+' ราย'));
+    c.appendChild(el('div','sub','โดย '+(d.by||'-')+(d.note?' — '+d.note:'')));
+    var lt=el('div','lt');
+    if(voidId===d.id){
+      lt.appendChild(el('span','sub','ยกเลิกรายการนี้?'));
+      var y=el('button','lk red','ยืนยันยกเลิก');y.type='button';y.dataset.act='voidyes';y.dataset.id=d.id;lt.appendChild(y);
+      var n=el('button','lk','ไม่ยกเลิก');n.type='button';n.dataset.act='voidno';lt.appendChild(n);
+    }else{
+      var v=el('button','lk','ยกเลิกรายการ');v.type='button';v.dataset.act='void';v.dataset.id=d.id;lt.appendChild(v);
+    }
+    c.appendChild(lt);li.appendChild(c);ul.appendChild(li);
+  });
+}
+function clearNums(){['called','success','failed','note'].forEach(function(k){$(k).value=''});pendingId=null}
+function num(id){var v=$(id).value;return v===''?NaN:Number(v)}
+function check(){
+  var c=num('called'),f=num('failed'),s=num('success');
+  var ok=$('branch').value&&$('by').value.trim()&&[c,f,s].every(function(x){return Number.isInteger(x)&&x>=0})&&c>=1;
+  var w='',r=find($('branch').value);
+  if(ok&&r){
+    if(f>c)w='ไม่สำเร็จมากกว่าโทรแล้วในรอบนี้ กรุณาตรวจตัวเลข';
+    else if(r.called+c>r.target)w='โทรสะสมจะเกินจำนวนที่ต้องติดตาม (เหลืออีก '+N.format(Math.max(0,r.target-r.called))+' ราย)';
+  }
+  $('warn').textContent=w;renderInfo();
+  $('save').disabled=!(ok&&!w&&!busy&&loaded);
+}
+function msg(t,cls){var m=$('msg');m.textContent=t;m.className='msg '+(cls||'')}
+function setLive(on,txt){$('live').classList.toggle('on',on);$('livetxt').textContent=txt}
+function apply(res){
+  rows=res.rows;logs=res.log;ents=res.ents||[];
+  var first=!loaded;loaded=true;
+  if(first)fillSelect();
+  setLive(true,'อัปเดตสด');
+  render();check();
+}
+function poll(){
+  if(busy||document.hidden)return;
+  apiGet().then(apply).catch(function(err){setLive(false,'เชื่อมต่อไม่ได้ กำลังลองใหม่…');if(!loaded)msg(err.message,'err')});
+}
+function save(e){
+  e.preventDefault();check();if($('save').disabled)return;
+  if(!pendingId)pendingId=newId();   // ส่งซ้ำด้วย id เดิม เซิร์ฟเวอร์จะไม่บันทึกซ้ำ
+  var rec={id:pendingId,code:$('branch').value,called:num('called'),success:num('success'),failed:num('failed'),
+    note:$('note').value.trim(),by:$('by').value.trim()};
+  busy=true;$('save').disabled=true;msg('กำลังบันทึก…');
+  apiSave(rec).then(function(res){
+    busy=false;try{localStorage.setItem('crm22_by',rec.by)}catch(x){}
+    clearNums();apply(res);msg('บันทึกรอบนี้ของสาขา '+rec.code+' เรียบร้อย (โทร +'+N.format(rec.called)+')','ok');
+  }).catch(function(err){
+    busy=false;msg((err&&err.message)?err.message:'บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง','err');check();
+  });
+}
+function doVoid(id){
+  busy=true;msg('กำลังยกเลิกรายการ…');
+  apiVoid(id).then(function(res){busy=false;voidId=null;apply(res);msg('ยกเลิกรายการแล้ว','ok')})
+   .catch(function(err){busy=false;voidId=null;msg(err.message||'ยกเลิกไม่สำเร็จ','err');render()});
+}
+try{var b=localStorage.getItem('crm22_by');if(b)$('by').value=b}catch(e){}
+$('f').addEventListener('submit',save);
+$('f').addEventListener('input',function(){pendingId=null;check()});
+$('branch').addEventListener('change',function(){clearNums();msg('');render();check()});
+$('blist').addEventListener('click',function(e){
+  var c=e.target.closest('.b');if(!c)return;
+  $('branch').value=c.dataset.code;filt.branch=c.dataset.code;$('fbranch').value=c.dataset.code;clearNums();msg('');render();check();
+  $('formcard').scrollIntoView({behavior:'smooth',block:'start'});
+});
+$('log').addEventListener('click',function(e){
+  var bt=e.target.closest('button');if(!bt)return;
+  var a=bt.dataset.act;
+  if(a==='void'){voidId=bt.dataset.id;render()}
+  else if(a==='voidno'){voidId=null;render()}
+  else if(a==='voidyes'){doVoid(bt.dataset.id)}
+});
+$('fbranch').addEventListener('change',function(){filt.branch=this.value;render()});
+$('chips').addEventListener('click',function(e){
+  var b=e.target.closest('.chip');if(!b)return;
+  filt.period=b.dataset.p;
+  Array.prototype.forEach.call($('chips').children,function(c){c.classList.toggle('on',c===b)});
+  $('dates').hidden=filt.period!=='custom';render();
+});
+$('d1').addEventListener('change',function(){filt.d1=this.value;render()});
+$('d2').addEventListener('change',function(){filt.d2=this.value;render()});
+var rz;window.addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(function(){if(loaded)render()},150)});
+poll();setInterval(poll,10000);
+document.addEventListener('visibilitychange',poll);
+</script>
+</body></html>
