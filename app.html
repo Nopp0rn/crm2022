@@ -127,6 +127,7 @@ button.lk.red{border-color:var(--red);color:#ff8a80}
     <div class="capmeta" id="meta-dash"></div>
     <div class="filters">
       <select id="fbranch" aria-label="เลือกสาขา"></select>
+      <div class="lockrow"><button type="button" class="chip" id="lockbtn">🔒 ล็อกสาขานี้ในเครื่องนี้</button><span class="sub" id="locktxt"></span></div>
       <div class="chips" id="chips">
         <button type="button" class="chip" data-p="today">วันนี้</button>
         <button type="button" class="chip" data-p="7d">7 วัน</button>
@@ -157,8 +158,6 @@ button.lk.red{border-color:var(--red);color:#ff8a80}
     <h2>บันทึกยอดรอบนี้</h2>
     <div class="sub" style="margin:-4px 0 12px">กรอกเฉพาะยอดของรอบนี้ ระบบจะนำไปบวกสะสมให้เอง</div>
     <form id="f" novalidate>
-      <label>สาขา<select id="branch" required></select></label>
-      <div class="lockrow"><button type="button" class="chip" id="lockbtn">🔒 ล็อกสาขานี้ในเครื่องนี้</button><span class="sub" id="locktxt"></span></div>
       <label>ผู้บันทึก<input id="by" type="text" autocomplete="name" placeholder="ชื่อ-นามสกุล หรือชื่อเล่น" required></label>
       <div class="info" id="info">เลือกสาขาเพื่อดูยอดสะสม</div>
       <div class="two">
@@ -229,10 +228,6 @@ function kpi(k,v,u){
   d.appendChild(x);return d;
 }
 function fillSelect(){
-  var s=$('branch'),cur=s.value;s.textContent='';
-  var o=el('option',null,'เลือกสาขา');o.value='';s.appendChild(o);
-  rows.forEach(function(r){var x=el('option',null,r.code+' '+r.name);x.value=r.code;s.appendChild(x)});
-  s.value=cur;
   var fb=$('fbranch'),fc=fb.value;fb.textContent='';
   var o2=el('option',null,'ทุกสาขา');o2.value='';fb.appendChild(o2);
   rows.forEach(function(r){var x=el('option',null,r.code+' '+r.name);x.value=r.code;fb.appendChild(x)});
@@ -278,8 +273,9 @@ function drawBars(days,vals){
   });
 }
 function renderInfo(){
-  var r=find($('branch').value),box=$('info');box.textContent='';
-  if(!r){box.textContent='เลือกสาขาเพื่อดูยอดที่ต้องโทร';return}
+  var r=find(filt.branch),box=$('info');box.textContent='';
+  if(!r){box.textContent='เลือกสาขาที่ตัวเลือกด้านบน (แดชบอร์ด) ก่อนบันทึก';return}
+  var hb=el('b',null,'สาขา '+r.code+' '+r.name);hb.style.color='var(--yellow)';box.appendChild(hb);box.appendChild(document.createElement('br'));
   var left=Math.max(0,r.target-r.called);
   var add=Number($('called').value);if(!Number.isInteger(add)||add<0)add=0;
   box.appendChild(document.createTextNode('ต้องโทรทั้งหมด '));box.appendChild(el('b',null,N.format(r.target)));
@@ -305,7 +301,7 @@ function render(){
   vis.forEach(function(r){
     var left=Math.max(0,r.target-r.called);
     var p=pctOf(r.called,r.target),k=r.entries?band(p):'idle';
-    var card=el('div','b'+($('branch').value===r.code?' sel':''));card.dataset.code=r.code;
+    var card=el('div','b'+(filt.branch===r.code?' sel':''));card.dataset.code=r.code;
     var h=el('div','bh');var l=el('div');l.appendChild(el('div','bn',r.name));l.appendChild(el('div','bc','สาขา '+r.code));h.appendChild(l);
     var big=el('div','big',r.entries?Math.floor(p)+'%':'–');if(r.entries)big.style.color=COL[k];h.appendChild(big);card.appendChild(h);
     var bar=el('div','bar');var i=el('i');i.style.width=Math.min(100,p)+'%';i.style.background=COL[k];bar.appendChild(i);card.appendChild(bar);
@@ -347,7 +343,7 @@ function render(){
   var fr=filt.branch?find(filt.branch):null;
   $('brh').textContent=fr?'ความคืบหน้า · '+fr.name:'ความคืบหน้าแต่ละสาขา';
   $('logh').textContent=fr?'รายการที่บันทึกล่าสุด · '+fr.name:'รายการที่บันทึกล่าสุด';
-  $('showall').hidden=!filt.branch;
+  $('showall').hidden=!filt.branch||!!locked;
   if(!LG.length)ul.appendChild(el('li','empty',filt.branch?'สาขานี้ยังไม่มีการบันทึก':'ยังไม่มีการบันทึก'));
   LG.forEach(function(d){
     var li=el('li');li.appendChild(el('span','t',fmtTime(d.at)));
@@ -369,8 +365,8 @@ function clearNums(){['called','success','failed','note'].forEach(function(k){$(
 function num(id){var v=$(id).value;return v===''?NaN:Number(v)}
 function check(){
   var c=num('called'),f=num('failed'),s=num('success');
-  var ok=$('branch').value&&$('by').value.trim()&&[c,f,s].every(function(x){return Number.isInteger(x)&&x>=0})&&c>=1;
-  var w='',r=find($('branch').value);
+  var ok=filt.branch&&$('by').value.trim()&&[c,f,s].every(function(x){return Number.isInteger(x)&&x>=0})&&c>=1;
+  var w='',r=find(filt.branch);
   if(ok&&r){
     if(f>c)w='ไม่สำเร็จมากกว่าโทรแล้วในรอบนี้ กรุณาตรวจตัวเลข';
     else if(r.called+c>r.target)w='โทรสะสมจะเกินจำนวนที่ต้องติดตาม (เหลืออีก '+N.format(Math.max(0,r.target-r.called))+' ราย)';
@@ -394,7 +390,7 @@ function poll(){
 function save(e){
   e.preventDefault();check();if($('save').disabled)return;
   if(!pendingId)pendingId=newId();   // ส่งซ้ำด้วย id เดิม เซิร์ฟเวอร์จะไม่บันทึกซ้ำ
-  var rec={id:pendingId,code:$('branch').value,called:num('called'),success:num('success'),failed:num('failed'),
+  var rec={id:pendingId,code:filt.branch,called:num('called'),success:num('success'),failed:num('failed'),
     note:$('note').value.trim(),by:$('by').value.trim()};
   busy=true;$('save').disabled=true;msg('กำลังบันทึก…');
   apiSave(rec).then(function(res){
@@ -412,10 +408,9 @@ function doVoid(id){
 try{var b=localStorage.getItem('crm22_by');if(b)$('by').value=b}catch(e){}
 $('f').addEventListener('submit',save);
 $('f').addEventListener('input',function(){pendingId=null;check()});
-$('branch').addEventListener('change',function(){clearNums();msg('');lockUI();render();check()});
 $('blist').addEventListener('click',function(e){
   var c=e.target.closest('.b');if(!c)return;
-  if(!locked){$('branch').value=c.dataset.code;lockUI()}filt.branch=c.dataset.code;$('fbranch').value=c.dataset.code;clearNums();msg('');render();check();
+  if(locked)return;filt.branch=c.dataset.code;$('fbranch').value=c.dataset.code;clearNums();msg('');lockUI();render();check();
   $('formcard').scrollIntoView({behavior:'smooth',block:'start'});
 });
 $('log').addEventListener('click',function(e){
@@ -425,7 +420,7 @@ $('log').addEventListener('click',function(e){
   else if(a==='voidno'){voidId=null;render()}
   else if(a==='voidyes'){doVoid(bt.dataset.id)}
 });
-$('fbranch').addEventListener('change',function(){filt.branch=this.value;render()});
+$('fbranch').addEventListener('change',function(){filt.branch=this.value;clearNums();msg('');lockUI();render();check()});
 $('chips').addEventListener('click',function(e){
   var b=e.target.closest('.chip');if(!b)return;
   filt.period=b.dataset.p;
@@ -444,22 +439,22 @@ function setLock(c){try{if(c)localStorage.setItem(LK_KEY,c);else localStorage.re
   locked=q||getLock();if(q)setLock(q);})();
 function lockUI(){
   var r=locked?find(locked):null;
-  $('branch').disabled=!!locked;
+  $('fbranch').disabled=!!locked;
   $('lockbtn').textContent=locked?'🔓 ปลดล็อกสาขา':'🔒 ล็อกสาขานี้ในเครื่องนี้';
-  $('lockbtn').disabled=!locked&&!$('branch').value;
+  $('lockbtn').disabled=!locked&&!filt.branch;
   $('locktxt').textContent=locked&&r?'ล็อกไว้ที่ '+r.code+' '+r.name:'';
 }
 function applyLockOnLoad(){
   if(locked&&!find(locked)){locked='';setLock('')}
-  if(locked){$('branch').value=locked;filt.branch=locked;$('fbranch').value=locked}
+  if(locked){filt.branch=locked;$('fbranch').value=locked}
   lockUI();
 }
 $('lockbtn').addEventListener('click',function(){
   if(locked){
     locked='';setLock('');
     try{if(location.search)history.replaceState(null,'',location.pathname)}catch(e){}
-  }else if($('branch').value){
-    locked=$('branch').value;setLock(locked);filt.branch=locked;$('fbranch').value=locked;
+  }else if(filt.branch){
+    locked=filt.branch;setLock(locked);filt.branch=locked;$('fbranch').value=locked;
   }
   lockUI();render();check();
 });
@@ -523,7 +518,7 @@ document.addEventListener('click',function(e){
 $('shotshare').addEventListener('click',shareShot);
 $('shotclose').addEventListener('click',function(){$('shot').hidden=true});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')$('shot').hidden=true});
-$('showall').addEventListener('click',function(){filt.branch='';$('fbranch').value='';render()});
+$('showall').addEventListener('click',function(){filt.branch='';$('fbranch').value='';lockUI();render();check()});
 var rz;window.addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(function(){if(loaded)render()},150)});
 poll();setInterval(poll,10000);
 document.addEventListener('visibilitychange',poll);
