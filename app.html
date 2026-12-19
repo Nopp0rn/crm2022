@@ -93,6 +93,17 @@ button.go:disabled{opacity:.35;cursor:default}
 .chart{margin-top:12px}.chart canvas{width:100%;height:150px;display:block}
 input[type=date]{min-height:44px}
 button.go{min-height:48px}
+.h2row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.h2row h2{margin:0}
+button.cap{font:inherit;font-size:.82rem;font-weight:600;background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 12px;min-height:38px;cursor:pointer;white-space:nowrap}
+button.cap:disabled{opacity:.5}
+.capmeta{display:none;color:var(--muted);font-size:.8rem;margin-bottom:8px}
+.cap-bar{display:flex;justify-content:flex-end;margin-top:12px}
+#shot{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.88);display:flex;flex-direction:column;gap:10px;padding:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+#shot .im{flex:1;min-height:0;overflow:auto;text-align:center;-webkit-overflow-scrolling:touch}
+#shot img{max-width:100%;height:auto;border-radius:8px;background:#15181C}
+#shot .row{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
+#shot .tip{text-align:center;color:var(--muted);font-size:.8rem}
 .pl{font-size:.78rem;color:var(--muted);margin-top:-2px}
 .info{background:var(--card2);border-radius:8px;padding:10px 12px;font-size:.88rem;line-height:1.5}
 .info b{font-family:var(--num);font-size:1.1rem;font-weight:600}
@@ -110,7 +121,8 @@ button.lk.red{border-color:var(--red);color:#ff8a80}
 <div class="wrap">
 <div class="col l">
 <section class="card s-dash">
-    <h2>แดชบอร์ด</h2>
+    <div class="h2row"><h2>แดชบอร์ด</h2><button type="button" class="cap" data-cap="dash">📸 แคปหน้าจอ</button></div>
+    <div class="capmeta" id="meta-dash"></div>
     <div class="filters">
       <select id="fbranch" aria-label="เลือกสาขา"></select>
       <div class="chips" id="chips">
@@ -133,7 +145,7 @@ button.lk.red{border-color:var(--red);color:#ff8a80}
     <div class="chart"><div class="perlab" id="chlab">โทรต่อวัน</div><canvas id="bars" width="760" height="300"></canvas></div>
   </section>
 <section class="card s-br">
-    <h2>ความคืบหน้าแต่ละสาขา</h2>
+    <div class="h2row"><h2 id="brh">ความคืบหน้าแต่ละสาขา</h2><button type="button" class="cap" id="showall" hidden>แสดงทุกสาขา</button></div>
     <div class="sub" style="margin-bottom:10px">แตะที่สาขาเพื่อเลือกในฟอร์มและดูแดชบอร์ดของสาขานั้น · แดง &lt;90% · เหลือง 90–99% · เขียว ≥100%</div>
     <div class="blist" id="blist"></div>
   </section>
@@ -158,11 +170,15 @@ button.lk.red{border-color:var(--red);color:#ff8a80}
     </form>
   </section>
 <section class="card s-log">
-    <h2>รายการที่บันทึกล่าสุด</h2>
+    <h2 id="logh">รายการที่บันทึกล่าสุด</h2>
+    <div class="capmeta" id="meta-log"></div>
     <ul class="log" id="log"><li class="empty">ยังไม่มีการบันทึก</li></ul>
+    <div class="cap-bar"><button type="button" class="cap" data-cap="log">📸 แคปหน้าจอรายการ</button></div>
   </section>
 </div>
 </div>
+
+<div id="shot" hidden><div class="im"><img id="shotimg" alt="ภาพที่แคปไว้"></div><div class="tip">บนไอโฟน กดค้างที่รูปแล้วเลือก “เพิ่มไปยังรูปภาพ” ได้ หรือกดปุ่มแชร์</div><div class="row"><button type="button" class="chip on" id="shotshare">แชร์ / บันทึกรูป</button><button type="button" class="chip" id="shotclose">ปิด</button></div></div>
 
 <script>
 var API_URL='https://script.google.com/macros/s/AKfycbxD7cp6P6pJnECzT_LOIyv0yDirXxJF6hC6tmAe7nnJI4Ll9MnPpDnkU79CVm-c22_cYw/exec';
@@ -282,7 +298,8 @@ function render(){
     if(!filt.branch||filt.branch===e[0]){P.called+=e[2];P.success+=e[3];P.failed+=e[4]}
   });
   var bl=$('blist');bl.textContent='';
-  rows.forEach(function(r){
+  var vis=filt.branch?rows.filter(function(r){return r.code===filt.branch}):rows;
+  vis.forEach(function(r){
     var left=Math.max(0,r.target-r.called);
     var p=pctOf(r.called,r.target),k=r.entries?band(p):'idle';
     var card=el('div','b'+($('branch').value===r.code?' sel':''));card.dataset.code=r.code;
@@ -323,8 +340,13 @@ function render(){
   $('chlab').textContent='โทรต่อวัน · '+sc+' · '+days.length+' วัน';
   renderInfo();
   var ul=$('log');ul.textContent='';
-  if(!logs.length)ul.appendChild(el('li','empty','ยังไม่มีการบันทึก'));
-  logs.forEach(function(d){
+  var LG=(filt.branch?logs.filter(function(d){return d.code===filt.branch}):logs).slice(0,40);
+  var fr=filt.branch?find(filt.branch):null;
+  $('brh').textContent=fr?'ความคืบหน้า · '+fr.name:'ความคืบหน้าแต่ละสาขา';
+  $('logh').textContent=fr?'รายการที่บันทึกล่าสุด · '+fr.name:'รายการที่บันทึกล่าสุด';
+  $('showall').hidden=!filt.branch;
+  if(!LG.length)ul.appendChild(el('li','empty',filt.branch?'สาขานี้ยังไม่มีการบันทึก':'ยังไม่มีการบันทึก'));
+  LG.forEach(function(d){
     var li=el('li');li.appendChild(el('span','t',fmtTime(d.at)));
     var r=find(d.code),c=el('div');
     c.appendChild(el('div',null,(r?r.code+' '+r.name:d.code)+' · โทร +'+N.format(d.called)+' ราย · สำเร็จ +'+N.format(d.success)+' เส้น · ไม่สำเร็จ +'+N.format(d.failed)+' ราย'));
@@ -409,6 +431,67 @@ $('chips').addEventListener('click',function(e){
 });
 $('d1').addEventListener('change',function(){filt.d1=this.value;render()});
 $('d2').addEventListener('change',function(){filt.d2=this.value;render()});
+
+/* ---- แคปหน้าจอ (สรุป / รายการบันทึก) ---- */
+var h2cP=null,shotBlob=null,shotName='crm2022.png';
+function loadH2C(){
+  if(window.html2canvas)return Promise.resolve(window.html2canvas);
+  if(h2cP)return h2cP;
+  h2cP=new Promise(function(ok,no){
+    var s=document.createElement('script');
+    s.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+    s.onload=function(){window.html2canvas?ok(window.html2canvas):no(new Error('x'))};
+    s.onerror=function(){h2cP=null;no(new Error('โหลดตัวแคปภาพไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่'))};
+    document.head.appendChild(s);
+  });
+  return h2cP;
+}
+function stamp(){
+  var d=new Date(),p=function(n){return String(n).padStart(2,'0')};
+  var k=DF.format(d).replace(/-/g,'');
+  var t=new Intl.DateTimeFormat('en-GB',{timeZone:BKK,hour:'2-digit',minute:'2-digit',hour12:false}).format(d).replace(':','');
+  return {file:k+'-'+t,label:fmtTime(d.toISOString())};
+}
+function capture(which,btn){
+  var node=document.querySelector(which==='dash'?'.s-dash':'.s-log');if(!node)return;
+  var old=btn.textContent;btn.disabled=true;btn.textContent='⏳ กำลังแคป…';
+  var sc=filt.branch?(find(filt.branch)?find(filt.branch).name:filt.branch):'ทุกสาขา';
+  var st=stamp();
+  var meta=(which==='dash'?'สรุปแดชบอร์ด · '+sc+' · '+PERNAME[filt.period]:'รายการบันทึก · '+sc)+' · แคปเมื่อ '+st.label;
+  loadH2C().then(function(h2c){
+    return h2c(node,{backgroundColor:'#15181C',scale:Math.min(3,Math.max(2,window.devicePixelRatio||2)),useCORS:true,logging:false,
+      ignoreElements:function(e){var c=e.classList;return !!c&&(c.contains('cap')||c.contains('lk')||c.contains('cap-bar'))},
+      onclone:function(doc){
+        var m=doc.getElementById(which==='dash'?'meta-dash':'meta-log');if(m){m.style.display='block';m.textContent=meta}
+        Array.prototype.forEach.call(doc.querySelectorAll('.col'),function(c){c.style.maxHeight='none';c.style.overflow='visible';c.style.position='static'});
+      }});
+  }).then(function(cv){
+    return new Promise(function(ok){cv.toBlob(ok,'image/png')});
+  }).then(function(blob){
+    if(!blob)throw new Error('สร้างรูปไม่สำเร็จ');
+    shotBlob=blob;shotName='CRM2022-'+(which==='dash'?'summary':'log')+(filt.branch?'-'+filt.branch:'')+'-'+st.file+'.png';
+    var im=$('shotimg');if(im.dataset.u)URL.revokeObjectURL(im.dataset.u);
+    im.dataset.u=URL.createObjectURL(blob);im.src=im.dataset.u;
+    $('shot').hidden=false;
+  }).catch(function(err){msg((err&&err.message)||'แคปหน้าจอไม่สำเร็จ','err');alert_(err)})
+  .then(function(){btn.disabled=false;btn.textContent=old});
+}
+function alert_(err){try{window.scrollTo({top:0,behavior:'smooth'})}catch(e){}}
+function shareShot(){
+  if(!shotBlob)return;
+  var f;try{f=new File([shotBlob],shotName,{type:'image/png'})}catch(e){f=null}
+  if(f&&navigator.canShare&&navigator.canShare({files:[f]})){
+    navigator.share({files:[f],title:'CRM ยางปี 2022'}).catch(function(){});return;
+  }
+  var a=document.createElement('a');a.href=$('shotimg').src;a.download=shotName;document.body.appendChild(a);a.click();a.remove();
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('button[data-cap]');if(b)capture(b.dataset.cap,b);
+});
+$('shotshare').addEventListener('click',shareShot);
+$('shotclose').addEventListener('click',function(){$('shot').hidden=true});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')$('shot').hidden=true});
+$('showall').addEventListener('click',function(){filt.branch='';$('fbranch').value='';render()});
 var rz;window.addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(function(){if(loaded)render()},150)});
 poll();setInterval(poll,10000);
 document.addEventListener('visibilitychange',poll);
