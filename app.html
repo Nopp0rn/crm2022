@@ -93,6 +93,8 @@ button.go:disabled{opacity:.35;cursor:default}
 .chart{margin-top:12px}.chart canvas{width:100%;height:150px;display:block}
 input[type=date]{min-height:44px}
 button.go{min-height:48px}
+.lockrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:-4px}
+select:disabled{opacity:.75}
 .h2row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .h2row h2{margin:0}
 button.cap{font:inherit;font-size:.82rem;font-weight:600;background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 12px;min-height:38px;cursor:pointer;white-space:nowrap}
@@ -156,6 +158,7 @@ button.lk.red{border-color:var(--red);color:#ff8a80}
     <div class="sub" style="margin:-4px 0 12px">กรอกเฉพาะยอดของรอบนี้ ระบบจะนำไปบวกสะสมให้เอง</div>
     <form id="f" novalidate>
       <label>สาขา<select id="branch" required></select></label>
+      <div class="lockrow"><button type="button" class="chip" id="lockbtn">🔒 ล็อกสาขานี้ในเครื่องนี้</button><span class="sub" id="locktxt"></span></div>
       <label>ผู้บันทึก<input id="by" type="text" autocomplete="name" placeholder="ชื่อ-นามสกุล หรือชื่อเล่น" required></label>
       <div class="info" id="info">เลือกสาขาเพื่อดูยอดสะสม</div>
       <div class="two">
@@ -380,7 +383,7 @@ function setLive(on,txt){$('live').classList.toggle('on',on);$('livetxt').textCo
 function apply(res){
   rows=res.rows;logs=res.log;ents=res.ents||[];
   var first=!loaded;loaded=true;
-  if(first)fillSelect();
+  if(first){fillSelect();applyLockOnLoad()}
   setLive(true,'อัปเดตสด');
   render();check();
 }
@@ -409,10 +412,10 @@ function doVoid(id){
 try{var b=localStorage.getItem('crm22_by');if(b)$('by').value=b}catch(e){}
 $('f').addEventListener('submit',save);
 $('f').addEventListener('input',function(){pendingId=null;check()});
-$('branch').addEventListener('change',function(){clearNums();msg('');render();check()});
+$('branch').addEventListener('change',function(){clearNums();msg('');lockUI();render();check()});
 $('blist').addEventListener('click',function(e){
   var c=e.target.closest('.b');if(!c)return;
-  $('branch').value=c.dataset.code;filt.branch=c.dataset.code;$('fbranch').value=c.dataset.code;clearNums();msg('');render();check();
+  if(!locked){$('branch').value=c.dataset.code;lockUI()}filt.branch=c.dataset.code;$('fbranch').value=c.dataset.code;clearNums();msg('');render();check();
   $('formcard').scrollIntoView({behavior:'smooth',block:'start'});
 });
 $('log').addEventListener('click',function(e){
@@ -431,6 +434,35 @@ $('chips').addEventListener('click',function(e){
 });
 $('d1').addEventListener('change',function(){filt.d1=this.value;render()});
 $('d2').addEventListener('change',function(){filt.d2=this.value;render()});
+
+
+/* ---- ล็อกสาขาประจำเครื่อง: เปิดแอปมาแล้วเป็นสาขานั้นทันที ---- */
+var LK_KEY='crm22_lock',locked='';
+function getLock(){try{return localStorage.getItem(LK_KEY)||''}catch(e){return ''}}
+function setLock(c){try{if(c)localStorage.setItem(LK_KEY,c);else localStorage.removeItem(LK_KEY)}catch(e){}}
+(function(){var q='';try{q=new URLSearchParams(location.search).get('branch')||''}catch(e){}
+  locked=q||getLock();if(q)setLock(q);})();
+function lockUI(){
+  var r=locked?find(locked):null;
+  $('branch').disabled=!!locked;
+  $('lockbtn').textContent=locked?'🔓 ปลดล็อกสาขา':'🔒 ล็อกสาขานี้ในเครื่องนี้';
+  $('lockbtn').disabled=!locked&&!$('branch').value;
+  $('locktxt').textContent=locked&&r?'ล็อกไว้ที่ '+r.code+' '+r.name:'';
+}
+function applyLockOnLoad(){
+  if(locked&&!find(locked)){locked='';setLock('')}
+  if(locked){$('branch').value=locked;filt.branch=locked;$('fbranch').value=locked}
+  lockUI();
+}
+$('lockbtn').addEventListener('click',function(){
+  if(locked){
+    locked='';setLock('');
+    try{if(location.search)history.replaceState(null,'',location.pathname)}catch(e){}
+  }else if($('branch').value){
+    locked=$('branch').value;setLock(locked);filt.branch=locked;$('fbranch').value=locked;
+  }
+  lockUI();render();check();
+});
 
 /* ---- แคปหน้าจอ (สรุป / รายการบันทึก) ---- */
 var h2cP=null,shotBlob=null,shotName='crm2022.png';
